@@ -1,0 +1,647 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>STAFF STUDIO</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700;900&display=swap');
+    body {
+      font-family: 'Noto Sans JP', sans-serif;
+      background: #f5f3ef;
+      color: #1e293b;
+      margin: 0;
+    }
+    .staff-sheet {
+      width: 390px;
+      max-width: 100%;
+      background: #ffffff;
+      border: 2px solid #334155;
+      border-radius: 6px;
+      overflow: hidden;
+      box-shadow: 0 12px 28px rgba(15, 23, 42, 0.14);
+    }
+    .staff-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+    .staff-table th,
+    .staff-table td {
+      border-bottom: 1px solid #cbd5e1;
+      padding: 7px 10px;
+    }
+    .staff-table tr.is-pass {
+      background: #f8fafc;
+      color: #64748b;
+    }
+    .staff-table tr.is-tech {
+      background: #fffbeb;
+    }
+    @media print {
+      .no-print { display: none !important; }
+      body { background: #fff; }
+      .staff-sheet { box-shadow: none; border-radius: 0; }
+    }
+  </style>
+</head>
+<body class="min-h-screen">
+  <header class="no-print bg-white border-b border-stone-200 sticky top-0 z-20">
+    <div class="max-w-6xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-2">
+      <div>
+        <h1 class="text-lg font-black tracking-tight text-stone-900">STAFF STUDIO</h1>
+        <p class="text-xs text-stone-500">オリジナル運転スタフ・乗務員時刻表メーカー</p>
+      </div>
+      <div class="flex flex-wrap items-center gap-2">
+        <button id="btnReset" type="button" class="px-3 py-1.5 text-xs font-bold rounded-lg bg-white border border-stone-300 text-stone-700 hover:bg-stone-50">新規リセット</button>
+        <button id="btnExportPng" type="button" class="px-3 py-1.5 text-xs font-bold rounded-lg bg-stone-800 text-white hover:bg-stone-700">PNG保存</button>
+        <button id="btnPrint" type="button" class="px-3 py-1.5 text-xs font-bold rounded-lg bg-white border border-stone-300 text-stone-800 hover:bg-stone-50">印刷/PDF</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-6xl mx-auto px-4 py-6 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+    <section class="no-print lg:col-span-7 space-y-5">
+      <div class="bg-white rounded-2xl border border-stone-200 p-5 shadow-sm space-y-4">
+        <h2 class="text-sm font-black text-stone-800">01 列車情報</h2>
+        <div class="grid grid-cols-2 sm:grid-cols-3 gap-3 text-sm">
+          <label class="space-y-1">
+            <span class="text-xs text-stone-500">列車番号</span>
+            <input id="inpTrainNo" class="w-full rounded-lg border border-stone-300 px-3 py-2" placeholder="例: 101" />
+          </label>
+          <label class="space-y-1">
+            <span class="text-xs text-stone-500">種別</span>
+            <select id="selKind" class="w-full rounded-lg border border-stone-300 px-3 py-2">
+              <option>普通</option><option>各停</option><option>快速</option><option>新快速</option><option>区間快速</option>
+              <option>準急</option><option>区間準急</option><option>区間急行</option><option>急行</option>
+              <option>快急</option><option>特急</option><option>団体</option><option>臨時</option>
+              <option>回送</option><option>試運転</option>
+            </select>
+          </label>
+          <label class="space-y-1">
+            <span class="text-xs text-stone-500">仕業</span>
+            <input id="inpShiyou" class="w-full rounded-lg border border-stone-300 px-3 py-2" placeholder="例: A-01" />
+          </label>
+          <label class="space-y-1">
+            <span class="text-xs text-stone-500">始発駅</span>
+            <input id="inpOrigin" class="w-full rounded-lg border border-stone-300 px-3 py-2" placeholder="例: 始発駅" />
+          </label>
+          <label class="space-y-1">
+            <span class="text-xs text-stone-500">終着駅</span>
+            <input id="inpDest" class="w-full rounded-lg border border-stone-300 px-3 py-2" placeholder="例: 終着駅" />
+          </label>
+          <label class="space-y-1">
+            <span class="text-xs text-stone-500">運転日</span>
+            <input id="inpDate" class="w-full rounded-lg border border-stone-300 px-3 py-2" placeholder="YYYY.MM.DD" />
+          </label>
+          <label class="space-y-1">
+            <span class="text-xs text-stone-500">車両</span>
+            <input id="inpCars" class="w-full rounded-lg border border-stone-300 px-3 py-2" placeholder="例: 4両" />
+          </label>
+          <label class="space-y-1">
+            <span class="text-xs text-stone-500">速度設定</span>
+            <input id="inpSpeed" class="w-full rounded-lg border border-stone-300 px-3 py-2" placeholder="例: 100 km/h" />
+          </label>
+          <label class="space-y-1">
+            <span class="text-xs text-stone-500">運輸区</span>
+            <input id="inpDepot" class="w-full rounded-lg border border-stone-300 px-3 py-2" placeholder="例: 〇〇運輸区" />
+          </label>
+        </div>
+        <label class="block space-y-1 text-sm">
+          <span class="text-xs text-stone-500">運転上の注意</span>
+          <textarea id="inpNote" rows="2" class="w-full rounded-lg border border-stone-300 px-3 py-2" placeholder="注意事項を入力"></textarea>
+        </label>
+      </div>
+
+      <div class="bg-white rounded-2xl border border-stone-200 p-5 shadow-sm space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h2 class="text-sm font-black text-stone-800">02 駅別時刻編集</h2>
+          <div class="flex flex-wrap items-center gap-1.5">
+            <input id="inpAutoStart" type="text" value="8:00" placeholder="始発時刻 8:00" class="w-20 rounded-lg border border-stone-300 px-2 py-1 text-xs text-center tabular-nums" />
+            <button id="btnAutoCalc" type="button" class="px-2.5 py-1 text-xs font-bold rounded-lg bg-indigo-600 text-white hover:bg-indigo-500">時刻自動推測</button>
+            <button id="btnAddRow" type="button" class="px-3 py-1 text-xs font-bold rounded-lg bg-stone-100 hover:bg-stone-200">+ 駅追加</button>
+          </div>
+        </div>
+        <div class="flex flex-wrap items-center gap-2 bg-stone-50 border border-stone-200 rounded-xl p-2.5 text-xs">
+          <span class="font-bold text-stone-600">途中基準推測:</span>
+          <input id="inpAnchorStation" type="text" placeholder="駅名または行番号" class="w-40 rounded-lg border border-stone-300 bg-white px-2 py-1" />
+          <input id="inpAnchorTime" type="text" placeholder="例: 12:33-48 / 12:33" class="w-36 rounded-lg border border-stone-300 bg-white px-2 py-1 tabular-nums" />
+          <button id="btnAnchorCalc" type="button" class="px-2.5 py-1 font-bold rounded-lg bg-amber-500 text-stone-950 hover:bg-amber-400">前後を推測</button>
+        </div>
+        <div id="rowsEditor" class="space-y-2"></div>
+      </div>
+    </section>
+
+    <aside class="lg:col-span-5 lg:sticky lg:top-20 flex flex-col items-center gap-3">
+      <div id="previewMount" class="w-full flex justify-center"></div>
+      <p id="statusMsg" class="no-print text-xs text-stone-500">準備完了</p>
+    </aside>
+  </main>
+
+  <script>
+    (function () {
+      'use strict';
+
+      const KIND_PALETTE = {
+        '普通':     { bg: '#ffffff', text: '#0f172a', header: '#334155', border: '#64748b' },
+        '各停':     { bg: '#ffffff', text: '#0f172a', header: '#334155', border: '#64748b' },
+        '快速':     { bg: '#2563eb', text: '#ffffff', header: '#1d4ed8', border: '#1e40af' },
+        '新快速':   { bg: '#0ea5e9', text: '#ffffff', header: '#0284c7', border: '#0369a1' },
+        '区間快速': { bg: '#16a34a', text: '#ffffff', header: '#15803d', border: '#166534' },
+        '準急':     { bg: '#16a34a', text: '#ffffff', header: '#15803d', border: '#166534' },
+        '区間準急': { bg: '#7c3aed', text: '#ffffff', header: '#6d28d9', border: '#5b21b6' },
+        '区間急行': { bg: '#f97316', text: '#ffffff', header: '#ea580c', border: '#c2410c' },
+        '急行':     { bg: '#7f1d1d', text: '#ffffff', header: '#6b1616', border: '#450a0a' },
+        '快急':     { bg: '#dc2626', text: '#ffffff', header: '#b91c1c', border: '#991b1b' },
+        '特急':     { bg: '#dc2626', text: '#ffffff', header: '#b91c1c', border: '#991b1b' },
+        '団体':     { bg: '#facc15', text: '#0f172a', header: '#92400e', border: '#b45309' },
+        '臨時':     { bg: '#ffffff', text: '#0f172a', header: '#475569', border: '#64748b' },
+        '回送':     { bg: '#ffffff', text: '#0f172a', header: '#334155', border: '#475569' },
+        '試運転':   { bg: '#0f172a', text: '#ffffff', header: '#020617', border: '#0f172a' }
+      };
+
+      function getTodayFormatted() {
+        const d = new Date();
+        const y = d.getFullYear();
+        const m = String(d.getMonth() + 1).padStart(2, '0');
+        const day = String(d.getDate()).padStart(2, '0');
+        return `${y}.${m}.${day}`;
+      }
+
+      function createEmptyState() {
+        return {
+          date: getTodayFormatted(),
+          shiyou: '',
+          cars: '',
+          origin: '',
+          dest: '',
+          depot: '',
+          note: '',
+          kind: '普通',
+          trainNo: '',
+          speed: '',
+          rows: [
+            { name: '', arr: '', dep: '', handling: 'stop' },
+            { name: '', arr: '', dep: '', handling: 'stop' }
+          ]
+        };
+      }
+
+      function esc(str) {
+        return String(str ?? '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      function cleanStationName(name) {
+        return String(name || '').replace(/^\d+\s*/, '').trim();
+      }
+
+      let state = createEmptyState();
+
+      function syncInputsFromState() {
+        document.getElementById('inpTrainNo').value = state.trainNo || '';
+        document.getElementById('selKind').value = state.kind || '普通';
+        document.getElementById('inpShiyou').value = state.shiyou || '';
+        document.getElementById('inpOrigin').value = state.origin || '';
+        document.getElementById('inpDest').value = state.dest || '';
+        document.getElementById('inpDate').value = state.date || '';
+        document.getElementById('inpCars').value = state.cars || '';
+        document.getElementById('inpSpeed').value = state.speed || '';
+        document.getElementById('inpDepot').value = state.depot || '';
+        document.getElementById('inpNote').value = state.note || '';
+      }
+
+      function normalizeStationKey(name) {
+        return cleanStationName(name).replace(/[①②③④⑤⑥⑦⑧⑨⑩\s]/g, '');
+      }
+
+      function parseMinutes(str) {
+        const m = String(str || '').match(/(\d{1,2}):(\d{2})/);
+        if (!m) return null;
+        return Number(m[1]) * 60 + Number(m[2]);
+      }
+
+      function formatMinutes(total) {
+        const norm = ((Math.round(total) % 1440) + 1440) % 1440;
+        const h = Math.floor(norm / 60);
+        const m = norm % 60;
+        return `${h}:${String(m).padStart(2, '0')}`;
+      }
+
+      function getSegmentMinutes(kind) {
+        const isFast = ['特急', '快急', '急行', '新快速', '快速', '区間急行', '団体', '回送'].includes(kind);
+        return isFast ? 6 : 5;
+      }
+
+      function getDwellMinutes(handling) {
+        if (handling === 'pass') return 0;
+        if (handling === 'tech') return 2;
+        return 1;
+      }
+
+      function autoEstimateFromStart() {
+        const startMin = parseMinutes(document.getElementById('inpAutoStart').value) ?? 480;
+        const rows = state.rows;
+        if (!rows.length) return;
+        let cur = startMin;
+        rows.forEach((r, i) => {
+          const h = r.handling || 'stop';
+          if (i === 0) {
+            r.arr = '';
+            r.dep = formatMinutes(cur);
+            return;
+          }
+          cur += getSegmentMinutes(state.kind);
+          if (i === rows.length - 1) {
+            r.arr = formatMinutes(cur);
+            r.dep = r.dep === '=' ? '=' : '';
+            return;
+          }
+          if (h === 'pass') {
+            r.arr = '';
+            r.dep = `[${formatMinutes(cur)}]`;
+          } else {
+            r.arr = formatMinutes(cur);
+            cur += getDwellMinutes(h);
+            r.dep = formatMinutes(cur);
+          }
+        });
+        renderRowsEditor();
+        renderPreview();
+        document.getElementById('statusMsg').textContent = `始発 ${formatMinutes(startMin)} から時刻を自動推測しました`;
+      }
+
+      function autoEstimateFromAnchor() {
+        const stInput = document.getElementById('inpAnchorStation').value.trim();
+        const tmInput = document.getElementById('inpAnchorTime').value.trim();
+        const rows = state.rows;
+        if (!rows.length || !tmInput) return;
+
+        let idx = -1;
+        if (/^\d+$/.test(stInput)) {
+          idx = Number(stInput) - 1;
+        } else {
+          const key = normalizeStationKey(stInput);
+          idx = rows.findIndex(r => normalizeStationKey(r.name).includes(key));
+        }
+        if (idx < 0 || idx >= rows.length) {
+          document.getElementById('statusMsg').textContent = '基準駅が見つかりませんでした';
+          return;
+        }
+
+        const rangeMatch = tmInput.match(/(\d{1,2}):(\d{2})\s*[-ー〜~]\s*(\d{1,2})?(?::)?(\d{2})/);
+        let anchorArr = null;
+        let anchorDep = null;
+        if (rangeMatch) {
+          const h1 = Number(rangeMatch[1]);
+          const m1 = Number(rangeMatch[2]);
+          anchorArr = h1 * 60 + m1;
+          const h2 = rangeMatch[3] !== undefined && rangeMatch[4] !== undefined && tmInput.includes(':', rangeMatch.index + 5)
+            ? Number(rangeMatch[3])
+            : h1;
+          const m2 = rangeMatch[3] !== undefined && rangeMatch[4] === undefined
+            ? Number(rangeMatch[3])
+            : Number(rangeMatch[4]);
+          anchorDep = h2 * 60 + m2;
+          if (anchorDep < anchorArr) anchorDep += 60;
+        } else {
+          const t = parseMinutes(tmInput);
+          if (t === null) {
+            document.getElementById('statusMsg').textContent = '基準時刻の形式を確認してください (例: 12:33-48)';
+            return;
+          }
+          anchorArr = t;
+          anchorDep = t + getDwellMinutes(rows[idx].handling || 'stop');
+        }
+
+        rows[idx].arr = idx === 0 ? '' : formatMinutes(anchorArr);
+        rows[idx].dep = idx === rows.length - 1 ? '' : (rows[idx].handling === 'pass' ? `[${formatMinutes(anchorArr)}]` : formatMinutes(anchorDep));
+
+        let curBack = anchorArr;
+        for (let i = idx - 1; i >= 0; i--) {
+          curBack -= getSegmentMinutes(state.kind);
+          const h = rows[i].handling || 'stop';
+          if (i === 0) {
+            rows[i].arr = '';
+            rows[i].dep = formatMinutes(curBack);
+          } else if (h === 'pass') {
+            rows[i].arr = '';
+            rows[i].dep = `[${formatMinutes(curBack)}]`;
+          } else {
+            rows[i].dep = formatMinutes(curBack);
+            curBack -= getDwellMinutes(h);
+            rows[i].arr = formatMinutes(curBack);
+          }
+        }
+
+        let curFwd = rows[idx].handling === 'pass' ? anchorArr : anchorDep;
+        for (let i = idx + 1; i < rows.length; i++) {
+          curFwd += getSegmentMinutes(state.kind);
+          const h = rows[i].handling || 'stop';
+          if (i === rows.length - 1) {
+            rows[i].arr = formatMinutes(curFwd);
+            rows[i].dep = rows[i].dep === '=' ? '=' : '';
+          } else if (h === 'pass') {
+            rows[i].arr = '';
+            rows[i].dep = `[${formatMinutes(curFwd)}]`;
+          } else {
+            rows[i].arr = formatMinutes(curFwd);
+            curFwd += getDwellMinutes(h);
+            rows[i].dep = formatMinutes(curFwd);
+          }
+        }
+
+        renderRowsEditor();
+        renderPreview();
+        document.getElementById('statusMsg').textContent = `${cleanStationName(rows[idx].name) || (idx + 1) + '行目'} (${tmInput}) を基準に前後を推測しました`;
+      }
+
+      function renderRowsEditor() {
+        const wrap = document.getElementById('rowsEditor');
+        wrap.innerHTML = '';
+        state.rows.forEach((r, idx) => {
+          const card = document.createElement('div');
+          card.className = 'grid grid-cols-12 gap-2 items-center bg-stone-50 border border-stone-200 rounded-xl p-2';
+          card.innerHTML = `
+            <input data-idx="${idx}" data-field="name" value="${esc(cleanStationName(r.name))}" class="col-span-3 rounded-lg border border-stone-300 bg-white px-2 py-1.5 text-xs" placeholder="駅名" />
+            <input data-idx="${idx}" data-field="arr" value="${esc(r.arr)}" class="col-span-2 rounded-lg border border-stone-300 bg-white px-2 py-1.5 text-xs" placeholder="着" />
+            <input data-idx="${idx}" data-field="dep" value="${esc(r.dep)}" class="col-span-2 rounded-lg border border-stone-300 bg-white px-2 py-1.5 text-xs" placeholder="発" />
+            <select data-idx="${idx}" data-field="handling" class="col-span-2 rounded-lg border border-stone-300 bg-white px-1 py-1.5 text-xs">
+              <option value="stop" ${r.handling === 'stop' ? 'selected' : ''}>停車 ●</option>
+              <option value="tech" ${r.handling === 'tech' ? 'selected' : ''}>運転停車 △</option>
+              <option value="pass" ${r.handling === 'pass' ? 'selected' : ''}>通過 レ</option>
+            </select>
+            <div class="col-span-3 flex items-center justify-end gap-1">
+              <button type="button" data-move-up="${idx}" ${idx === 0 ? 'disabled' : ''} class="px-1.5 py-1 text-xs font-bold rounded bg-white border border-stone-300 hover:bg-stone-100 disabled:opacity-30" title="上へ">↑</button>
+              <button type="button" data-move-down="${idx}" ${idx === state.rows.length - 1 ? 'disabled' : ''} class="px-1.5 py-1 text-xs font-bold rounded bg-white border border-stone-300 hover:bg-stone-100 disabled:opacity-30" title="下へ">↓</button>
+              <button type="button" data-del="${idx}" class="px-1.5 py-1 text-xs font-bold text-rose-600 hover:bg-rose-50 rounded" title="削除">×</button>
+            </div>
+          `;
+          wrap.appendChild(card);
+        });
+      }
+
+      function renderPreview() {
+        const pal = KIND_PALETTE[state.kind] || KIND_PALETTE['普通'];
+        const rowsHtml = state.rows.map((r) => {
+          const name = cleanStationName(r.name) || '—';
+          const h = r.handling || 'stop';
+          const mark = h === 'pass' ? 'レ' : (h === 'tech' ? '△' : '●');
+          const cls = h === 'pass' ? 'is-pass' : (h === 'tech' ? 'is-tech' : '');
+          return `
+            <tr class="${cls}">
+              <td class="font-bold">${esc(name)}</td>
+              <td class="text-center tabular-nums">${esc(r.arr || '—')}</td>
+              <td class="text-center tabular-nums">${esc(r.dep || '—')}</td>
+              <td class="text-center font-bold">${mark}</td>
+            </tr>
+          `;
+        }).join('');
+
+        const routeText = (state.origin || state.dest)
+          ? `${esc(state.origin || '—')} → ${esc(state.dest || '—')}`
+          : '始発駅 → 終着駅';
+
+        document.getElementById('previewMount').innerHTML = `
+          <div class="staff-sheet" style="border-color:${pal.border}">
+            <div class="px-3 py-2 flex items-center justify-between text-xs font-bold text-white" style="background:${pal.header}">
+              <span>仕業 ${esc(state.shiyou || '—')}</span>
+              <span>No. ${esc(state.trainNo || '—')}</span>
+            </div>
+            <div class="px-3 py-2.5 border-b border-stone-300 text-center" style="background:${pal.bg};color:${pal.text}">
+              <div class="text-lg font-black leading-tight">${esc(state.kind)}</div>
+              <div class="text-xs font-bold opacity-90">${esc(state.cars || '—')}</div>
+            </div>
+            <div class="px-3 py-1.5 text-xs flex items-center justify-between border-b border-stone-300 bg-stone-50">
+              <span class="font-bold">${routeText}</span>
+              <span class="text-stone-500 tabular-nums">${esc(state.date)}</span>
+            </div>
+            <table class="staff-table">
+              <thead>
+                <tr class="text-white text-xs" style="background:${pal.header}">
+                  <th class="text-left">駅名</th>
+                  <th class="text-center">到着</th>
+                  <th class="text-center">発車</th>
+                  <th class="text-center">扱い</th>
+                </tr>
+              </thead>
+              <tbody>${rowsHtml}</tbody>
+            </table>
+            <div class="px-3 py-2.5 text-xs space-y-1 bg-amber-50/60">
+              <div><span class="font-bold">車両</span> ${esc(state.cars || '—')}</div>
+              <div><span class="font-bold">速度設定</span> ${esc(state.speed || '—')}</div>
+              <div><span class="font-bold">注意事項</span> ${esc(state.note || '—')}</div>
+            </div>
+            <div class="px-3 py-1.5 text-[11px] text-center font-bold text-white" style="background:${pal.header}">
+              ORIGINAL CREW TIMETABLE · ${esc(state.depot || '—')}
+            </div>
+          </div>
+        `;
+      }
+
+      function exportPng() {
+        try {
+          const pal = KIND_PALETTE[state.kind] || KIND_PALETTE['普通'];
+          const w = 420;
+          const rowH = 30;
+          const h = 250 + state.rows.length * rowH;
+          const canvas = document.createElement('canvas');
+          canvas.width = w * 2;
+          canvas.height = h * 2;
+          const ctx = canvas.getContext('2d');
+          ctx.scale(2, 2);
+
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(0, 0, w, h);
+
+          ctx.fillStyle = pal.header;
+          ctx.fillRect(0, 0, w, 34);
+          ctx.fillStyle = '#ffffff';
+          ctx.font = 'bold 13px "Noto Sans JP", sans-serif';
+          ctx.fillText(`仕業 ${state.shiyou || '—'}`, 12, 22);
+          ctx.textAlign = 'right';
+          ctx.fillText(`No. ${state.trainNo || '—'}`, w - 12, 22);
+          ctx.textAlign = 'left';
+
+          ctx.fillStyle = pal.bg;
+          ctx.fillRect(0, 34, w, 54);
+          ctx.fillStyle = pal.text;
+          ctx.textAlign = 'center';
+          ctx.font = '900 20px "Noto Sans JP", sans-serif';
+          ctx.fillText(state.kind, w / 2, 60);
+          ctx.font = 'bold 12px "Noto Sans JP", sans-serif';
+          ctx.fillText(state.cars || '—', w / 2, 79);
+          ctx.textAlign = 'left';
+
+          ctx.fillStyle = '#f8fafc';
+          ctx.fillRect(0, 88, w, 28);
+          ctx.fillStyle = '#0f172a';
+          ctx.font = 'bold 12px "Noto Sans JP", sans-serif';
+          const routeText = (state.origin || state.dest)
+            ? `${state.origin || '—'} → ${state.dest || '—'}`
+            : '始発駅 → 終着駅';
+          ctx.fillText(routeText, 12, 106);
+          ctx.textAlign = 'right';
+          ctx.fillText(state.date, w - 12, 106);
+          ctx.textAlign = 'left';
+
+          let y = 116;
+          ctx.fillStyle = pal.header;
+          ctx.fillRect(0, y, w, 28);
+          ctx.fillStyle = '#ffffff';
+          ctx.font = 'bold 12px "Noto Sans JP", sans-serif';
+          ctx.fillText('駅名', 12, y + 18);
+          ctx.textAlign = 'center';
+          ctx.fillText('到着', w * 0.56, y + 18);
+          ctx.fillText('発車', w * 0.74, y + 18);
+          ctx.fillText('扱い', w * 0.90, y + 18);
+          y += 28;
+
+          state.rows.forEach((r) => {
+            const hType = r.handling || 'stop';
+            ctx.fillStyle = hType === 'pass' ? '#f8fafc' : (hType === 'tech' ? '#fffbeb' : '#ffffff');
+            ctx.fillRect(0, y, w, rowH);
+            ctx.strokeStyle = '#cbd5e1';
+            ctx.beginPath();
+            ctx.moveTo(0, y + rowH);
+            ctx.lineTo(w, y + rowH);
+            ctx.stroke();
+
+            const name = cleanStationName(r.name) || '—';
+            const mark = hType === 'pass' ? 'レ' : (hType === 'tech' ? '△' : '●');
+            ctx.fillStyle = hType === 'pass' ? '#64748b' : '#0f172a';
+            ctx.font = 'bold 13px "Noto Sans JP", sans-serif';
+            ctx.textAlign = 'left';
+            ctx.fillText(name, 12, y + 20);
+            ctx.textAlign = 'center';
+            ctx.fillText(r.arr || '—', w * 0.56, y + 20);
+            ctx.fillText(r.dep || '—', w * 0.74, y + 20);
+            ctx.fillText(mark, w * 0.90, y + 20);
+            y += rowH;
+          });
+
+          ctx.fillStyle = '#fffbeb';
+          ctx.fillRect(0, y, w, 76);
+          ctx.fillStyle = '#0f172a';
+          ctx.font = '12px "Noto Sans JP", sans-serif';
+          ctx.textAlign = 'left';
+          ctx.fillText(`車両 ${state.cars || '—'}`, 12, y + 20);
+          ctx.fillText(`速度設定 ${state.speed || '—'}`, 12, y + 38);
+          ctx.fillText(`注意事項 ${state.note || '—'}`.slice(0, 32), 12, y + 56);
+
+          ctx.fillStyle = pal.header;
+          ctx.fillRect(0, h - 28, w, 28);
+          ctx.fillStyle = '#ffffff';
+          ctx.textAlign = 'center';
+          ctx.font = 'bold 11px "Noto Sans JP", sans-serif';
+          ctx.fillText(`ORIGINAL CREW TIMETABLE · ${state.depot || '—'}`, w / 2, h - 10);
+
+          const a = document.createElement('a');
+          a.href = canvas.toDataURL('image/png');
+          a.download = `staff_${state.trainNo || 'timetable'}.png`;
+          a.click();
+          document.getElementById('statusMsg').textContent = 'PNGを保存しました';
+        } catch (err) {
+          document.getElementById('statusMsg').textContent = 'PNG保存に失敗しました: ' + err.message;
+        }
+      }
+
+      function bindEvents() {
+        const map = [
+          ['inpTrainNo', 'trainNo'],
+          ['selKind', 'kind'],
+          ['inpShiyou', 'shiyou'],
+          ['inpOrigin', 'origin'],
+          ['inpDest', 'dest'],
+          ['inpDate', 'date'],
+          ['inpCars', 'cars'],
+          ['inpSpeed', 'speed'],
+          ['inpDepot', 'depot'],
+          ['inpNote', 'note']
+        ];
+        map.forEach(([id, key]) => {
+          document.getElementById(id).addEventListener('input', (e) => {
+            state[key] = e.target.value;
+            renderPreview();
+          });
+        });
+
+        document.getElementById('rowsEditor').addEventListener('input', (e) => {
+          const idx = Number(e.target.dataset.idx);
+          const field = e.target.dataset.field;
+          if (!Number.isNaN(idx) && field && state.rows[idx]) {
+            state.rows[idx][field] = e.target.value;
+            renderPreview();
+          }
+        });
+        document.getElementById('rowsEditor').addEventListener('change', (e) => {
+          const idx = Number(e.target.dataset.idx);
+          const field = e.target.dataset.field;
+          if (!Number.isNaN(idx) && field && state.rows[idx]) {
+            state.rows[idx][field] = e.target.value;
+            renderPreview();
+          }
+        });
+        document.getElementById('rowsEditor').addEventListener('click', (e) => {
+          const up = e.target.dataset.moveUp;
+          if (up !== undefined) {
+            const idx = Number(up);
+            if (idx > 0) {
+              [state.rows[idx - 1], state.rows[idx]] = [state.rows[idx], state.rows[idx - 1]];
+              renderRowsEditor();
+              renderPreview();
+            }
+            return;
+          }
+          const down = e.target.dataset.moveDown;
+          if (down !== undefined) {
+            const idx = Number(down);
+            if (idx >= 0 && idx < state.rows.length - 1) {
+              [state.rows[idx], state.rows[idx + 1]] = [state.rows[idx + 1], state.rows[idx]];
+              renderRowsEditor();
+              renderPreview();
+            }
+            return;
+          }
+          const del = e.target.dataset.del;
+          if (del !== undefined) {
+            state.rows.splice(Number(del), 1);
+            renderRowsEditor();
+            renderPreview();
+          }
+        });
+
+        document.getElementById('btnAddRow').addEventListener('click', () => {
+          state.rows.push({ name: '', arr: '', dep: '', handling: 'stop' });
+          renderRowsEditor();
+          renderPreview();
+        });
+
+        document.getElementById('btnReset').addEventListener('click', () => {
+          state = createEmptyState();
+          syncInputsFromState();
+          renderRowsEditor();
+          renderPreview();
+          document.getElementById('statusMsg').textContent = 'リセットしました';
+        });
+
+        document.getElementById('btnAutoCalc').addEventListener('click', autoEstimateFromStart);
+        document.getElementById('btnAnchorCalc').addEventListener('click', autoEstimateFromAnchor);
+        document.getElementById('btnExportPng').addEventListener('click', exportPng);
+        document.getElementById('btnPrint').addEventListener('click', () => window.print());
+      }
+
+      window.addEventListener('DOMContentLoaded', () => {
+        bindEvents();
+        syncInputsFromState();
+        renderRowsEditor();
+        renderPreview();
+      });
+    })();
+  </script>
+</body>
+</html>
